@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  // Wait a split second to ensure Chart.js is fully ready
+  window.addEventListener('load', () => {
+      console.log("Page loaded. Firing API requests...");
+      
+      // 1. Draw Chart
+      fetch('/api/admin/metrics/')
+        .then(res => res.json())
+        .then(data => {
+            console.log("Metrics data:", data);
+            const canvas = document.getElementById('utilChart');
+            if (canvas) {
+                new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Approved Reservations',
+                            data: data.data,
+                            backgroundColor: 'rgba(13,110,253,0.6)',
+                        }]
+                    },
+                    options: { responsive: true }
+                });
+                console.log("Chart successfully drawn.");
+            }
+        })
+        .catch(err => console.error("Chart Error:", err));
+
+      // 2. Load Table
+      fetch('/api/admin/pending/')
+        .then(res => res.json())
+        .then(data => {
+            console.log("Pending data:", data);
+            const tbody = document.getElementById('pendingBody');
+            if (tbody) {
+                if (data.reservations.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No pending reservations</td></tr>';
+                    return;
+                }
+                let html = '';
+                data.reservations.forEach(r => {
+                    html += `<tr>
+                        <td>${r.user}</td>
+                        <td>${r.facility}</td>
+                        <td>${new Date(r.start).toLocaleString()}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="alert('Approve logic here')">Review</button></td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html;
+                console.log("Table successfully populated.");
+            }
+        })
+        .catch(err => console.error("Table Error:", err));
+  });
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="/static/js/dashboard.js?v=2"></script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Reserve a Facility</h3>
+
+<form id="resForm" class="row g-3 needs-validation" novalidate>
+  <div class="col-md-4">
+    <label class="form-label">Facility</label>
+    <select id="facility" class="form-select" required>
+      <option value="">-- choose --</option>
+      {% for f in facilities %}
+        <option value="{{ f.id }}">{{ f.name }} ({{ f.facility_type }})</option>
+      {% endfor %}
+    </select>
+    <div class="invalid-feedback">Please choose a facility.</div>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Start</label>
+    <input type="datetime-local" id="start" class="form-control" required>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">End</label>
+    <input type="datetime-local" id="end" class="form-control" required>
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    <button class="btn btn-primary w-100">Check & Submit</button>
+  </div>
+  <div class="col-12">
+    <div id="availBadge" class="badge bg-secondary d-none"></div>
+  </div>
+</form>
+
+<hr>
+<h5 class="mt-4">My Reservations</h5>
+<table class="table table-striped">
+  <thead><tr><th>Facility</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+  <tbody id="myResBody"></tbody>
+</table>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/reservations.js"></script>
+{% endblock %}

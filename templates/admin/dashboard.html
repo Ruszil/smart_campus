@@ -1,65 +1,42 @@
 {% extends "base.html" %}
-{% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script>
-  // Wait a split second to ensure Chart.js is fully ready
-  window.addEventListener('load', () => {
-      console.log("Page loaded. Firing API requests...");
-      
-      // 1. Draw Chart
-      fetch('/api/admin/metrics/')
-        .then(res => res.json())
-        .then(data => {
-            console.log("Metrics data:", data);
-            const canvas = document.getElementById('utilChart');
-            if (canvas) {
-                new Chart(canvas, {
-                    type: 'bar',
-                    data: {
-                        labels: data.labels,
-                        datasets: [{
-                            label: 'Approved Reservations',
-                            data: data.data,
-                            backgroundColor: 'rgba(13,110,253,0.6)',
-                        }]
-                    },
-                    options: { responsive: true }
-                });
-                console.log("Chart successfully drawn.");
-            }
-        })
-        .catch(err => console.error("Chart Error:", err));
+{% block content %}
+<h3>Facility Utilization</h3>
+<div class="card p-3 mb-4" style="max-width:600px">
+  <canvas id="utilChart" height="220"></canvas>
+</div>
 
-      // 2. Load Table
-      fetch('/api/admin/pending/')
-        .then(res => res.json())
-        .then(data => {
-            console.log("Pending data:", data);
-            const tbody = document.getElementById('pendingBody');
-            if (tbody) {
-                if (data.reservations.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No pending reservations</td></tr>';
-                    return;
-                }
-                let html = '';
-                data.reservations.forEach(r => {
-                    html += `<tr>
-                        <td>${r.user}</td>
-                        <td>${r.facility}</td>
-                        <td>${new Date(r.start).toLocaleString()}</td>
-                        <td><button class="btn btn-sm btn-primary" onclick="alert('Approve logic here')">Review</button></td>
-                    </tr>`;
-                });
-                tbody.innerHTML = html;
-                console.log("Table successfully populated.");
-            }
-        })
-        .catch(err => console.error("Table Error:", err));
-  });
-</script>
+<div class="d-flex gap-2 mb-4">
+  <a class="btn btn-outline-primary" href="/api/reports/reservations.csv">
+    Export CSV
+  </a>
+  <a class="btn btn-outline-danger" href="/api/reports/reservations.pdf" target="_blank">
+    Export PDF
+  </a>
+</div>
+
+<h5>Pending Reservations</h5>
+<table class="table">
+  <thead><tr><th>User</th><th>Facility</th><th>Start</th><th>Action</th></tr></thead>
+  <tbody id="pendingBody"></tbody>
+</table>
+
+<!-- Modal -->
+<div class="modal fade" id="decideModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Decide Reservation</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="decideBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" onclick="decide('rejected')">Reject</button>
+        <button class="btn btn-success" onclick="decide('approved')">Approve</button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="/static/js/dashboard.js?v=2"></script>
+<script src="/static/js/dashboard.js"></script>
 {% endblock %}

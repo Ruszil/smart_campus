@@ -15,3 +15,25 @@ python backend/manage.py seed
 
 # 5. Run
 python backend/manage.py runserver
+
+# Deploy to Vercel
+Set the project root to the repository root. Add these environment variables
+in Vercel using a persistent MySQL database (Vercel's local filesystem is
+ephemeral):
+
+DJANGO_SECRET_KEY=<a long random secret>
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=.vercel.app,your-custom-domain.com
+DB_ENGINE=django.db.backends.mysql
+DB_NAME=<database name>
+DB_USER=<database user>
+DB_PASSWORD=<database password>
+DB_HOST=<database host>
+DB_PORT=3306
+
+For a custom domain, also set DJANGO_CSRF_TRUSTED_ORIGINS to its full HTTPS
+origin, for example https://campus.example.com. Vercel runs collectstatic as
+part of its build. Run database migrations against the hosted database before
+using the deployment:
+
+python backend/manage.py migrate

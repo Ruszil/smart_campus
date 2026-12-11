@@ -10,7 +10,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 
-from .models import Facility, Reservation, Equipment
+from .models import Facility, Reservation, Equipment, Role
+from .forms import StudentSignUpForm
 from .services import create_reservation
 
 
@@ -24,6 +25,21 @@ def login_view(request):
             return redirect("/dashboard/")
         return render(request, "auth/login.html", {"error": "Invalid credentials"})
     return render(request, "auth/login.html")
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    form = StudentSignUpForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save(commit=False)
+        user.role, _ = Role.objects.get_or_create(name="student")
+        user.save()
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        return redirect("dashboard")
+
+    return render(request, "auth/register.html", {"form": form})
 
 
 @login_required

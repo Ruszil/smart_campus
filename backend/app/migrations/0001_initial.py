@@ -106,7 +106,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'indexes': [models.Index(fields=['facility', 'start_time', 'end_time'], name='app_reserva_facilit_dbd56c_idx'), models.Index(fields=['user', 'status'], name='app_reserva_user_id_ee06be_idx')],
-                'constraints': [models.CheckConstraint(condition=models.Q(('end_time__gt', models.F('start_time'))), name='reservation_end_after_start')],
+                'constraints': [models.CheckConstraint(check=models.Q(('end_time__gt', models.F('start_time'))), name='reservation_end_after_start')],
             },
         ),
         migrations.AddIndex(

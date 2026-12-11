@@ -5,6 +5,7 @@ from . import views, views_notify, views_reports
 urlpatterns = [
     path("", views.root_redirect, name="root"), 
     path("login/", views.login_view, name="login"),
+    path("register/", views.register_view, name="register"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("student/reserve/", views.reserve_page, name="reserve"),

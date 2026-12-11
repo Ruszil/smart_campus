@@ -1,9 +1,3 @@
 {
-  "buildCommand": "python backend/manage.py collectstatic --noinput",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index.py"
-    }
-  ]
+  "buildCommand": "python backend/manage.py collectstatic --noinput"
 }

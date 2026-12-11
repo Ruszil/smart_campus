@@ -1,24 +1,120 @@
 {% extends "base.html" %}
 {% block content %}
-<h3>Facility Utilization</h3>
-<div class="card p-3 mb-4" style="max-width:600px">
-  <canvas id="utilChart" height="220"></canvas>
-</div>
+<div class="dashboard-wrap admin-dashboard">
+  <header class="dashboard-heading">
+    <div>
+      <p class="eyebrow">SMART CAMPUS <span>/</span> OPERATIONS</p>
+      <h1>Campus control center</h1>
+      <p class="heading-copy">Manage spaces, review requests, and keep campus moving.</p>
+    </div>
+    <div class="heading-actions">
+      <a class="button-secondary" href="/api/reports/reservations.csv">Export CSV</a>
+      <a class="button-accent" href="/api/reports/reservations.pdf" target="_blank" rel="noopener">Export PDF</a>
+    </div>
+  </header>
 
-<div class="d-flex gap-2 mb-4">
-  <a class="btn btn-outline-primary" href="/api/reports/reservations.csv">
-    Export CSV
-  </a>
-  <a class="btn btn-outline-danger" href="/api/reports/reservations.pdf" target="_blank">
-    Export PDF
-  </a>
-</div>
+  <section class="metric-row" aria-label="Campus summary">
+    <article class="metric-tile metric-green">
+      <span class="metric-label">Active facilities</span>
+      <strong id="activeFacilityCount">{{ facility_count }}</strong>
+      <span class="metric-note">Available to students</span>
+    </article>
+    <article class="metric-tile metric-coral">
+      <span class="metric-label">Pending requests</span>
+      <strong>{{ pending_count }}</strong>
+      <span class="metric-note">Waiting for a decision</span>
+    </article>
+    <article class="metric-tile metric-yellow">
+      <span class="metric-label">Resource access</span>
+      <strong class="metric-word">Open</strong>
+      <span class="metric-note">Student bookings enabled</span>
+    </article>
+  </section>
 
-<h5>Pending Reservations</h5>
-<table class="table">
-  <thead><tr><th>User</th><th>Facility</th><th>Start</th><th>Action</th></tr></thead>
-  <tbody id="pendingBody"></tbody>
-</table>
+  <section class="content-section" id="facilities">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">SPACES &amp; RESOURCES</p>
+        <h2>Facility directory</h2>
+      </div>
+      <p>New active facilities become selectable on the student reservation page.</p>
+    </div>
+
+    <div class="facility-workspace">
+      <form class="facility-form" id="facilityForm" method="post" action="{% url 'api_create_facility' %}">
+        {% csrf_token %}
+        <p class="form-kicker">ADD A SPACE</p>
+        <h3>New facility</h3>
+        <label for="{{ facility_form.name.id_for_label }}">Facility name</label>
+        {{ facility_form.name }}
+        <label for="{{ facility_form.facility_type.id_for_label }}">Type</label>
+        {{ facility_form.facility_type }}
+        <div class="form-pair">
+          <div>
+            <label for="{{ facility_form.capacity.id_for_label }}">Capacity</label>
+            {{ facility_form.capacity }}
+          </div>
+          <div>
+            <label for="{{ facility_form.location.id_for_label }}">Building / location</label>
+            {{ facility_form.location }}
+          </div>
+        </div>
+        <button class="button-accent add-facility-button" type="submit">Add facility</button>
+        <p class="form-feedback" id="facilityFeedback" aria-live="polite"></p>
+      </form>
+
+      <div class="facility-directory">
+        <div class="directory-heading">
+          <h3>Available spaces</h3>
+          <span>{{ facility_count }} active</span>
+        </div>
+        <div class="facility-list" id="facilityList">
+          {% for facility in facilities %}
+            <article class="facility-row">
+              <span class="facility-symbol">{{ facility.facility_type|first|upper }}</span>
+              <div class="facility-main">
+                <strong>{{ facility.name }}</strong>
+                <span>{{ facility.get_facility_type_display }} · {{ facility.location }}</span>
+              </div>
+              <span class="facility-capacity">{{ facility.capacity }}<small> seats</small></span>
+            </article>
+          {% empty %}
+            <p class="empty-state" id="emptyFacilityState">No active facilities yet. Add the first one here.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="operations-grid">
+    <section class="surface-panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">UTILIZATION</p>
+          <h2>Approved bookings</h2>
+        </div>
+        <span class="panel-index">01</span>
+      </div>
+      <div class="chart-wrap"><canvas id="utilChart" height="190"></canvas></div>
+    </section>
+
+    <section class="surface-panel pending-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">ACTION REQUIRED</p>
+          <h2>Pending reservations</h2>
+        </div>
+        <span class="panel-index">02</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table data-table">
+          <thead><tr><th>Student</th><th>Facility</th><th>Start</th><th></th></tr></thead>
+          <tbody id="pendingBody"><tr><td colspan="4" class="empty-cell">Loading requests…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
 
 <!-- Modal -->
 <div class="modal fade" id="decideModal" tabindex="-1">
@@ -38,5 +134,63 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.getElementById('facilityForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.getElementById('facilityFeedback');
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  feedback.className = 'form-feedback';
+  feedback.textContent = 'Saving facility…';
+
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': window.CSRF_TOKEN, 'Accept': 'application/json' },
+      body: new FormData(form),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      feedback.classList.add('is-error');
+      feedback.textContent = Object.values(data.errors || {}).flat().join(' ')
+        || 'Could not add this facility. Check the details and try again.';
+      return;
+    }
+
+    const emptyState = document.getElementById('emptyFacilityState');
+    if (emptyState) emptyState.remove();
+    const row = document.createElement('article');
+    row.className = 'facility-row';
+    const symbol = document.createElement('span');
+    symbol.className = 'facility-symbol';
+    symbol.textContent = data.type.charAt(0).toUpperCase();
+    const main = document.createElement('div');
+    main.className = 'facility-main';
+    const name = document.createElement('strong');
+    name.textContent = data.name;
+    const details = document.createElement('span');
+    details.textContent = `${data.type} · ${data.location}`;
+    main.append(name, details);
+    const capacity = document.createElement('span');
+    capacity.className = 'facility-capacity';
+    capacity.textContent = `${data.capacity} seats`;
+    row.append(symbol, main, capacity);
+    document.getElementById('facilityList').prepend(row);
+
+    const count = document.getElementById('activeFacilityCount');
+    count.textContent = Number(count.textContent) + 1;
+    document.querySelector('.directory-heading span').textContent = `${count.textContent} active`;
+    form.reset();
+    feedback.classList.add('is-success');
+    feedback.textContent = 'Facility added. Students can now select it when booking.';
+  } catch (error) {
+    feedback.classList.add('is-error');
+    feedback.textContent = 'Connection error. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
 <script src="/static/js/dashboard.js"></script>
 {% endblock %}

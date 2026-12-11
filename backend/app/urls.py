@@ -19,6 +19,7 @@ urlpatterns = [
          views.api_decide_reservation, name="api_decide"),
     path("api/admin/metrics/", views.api_dashboard_metrics, name="api_metrics"),
     path("api/admin/pending/", views.api_admin_pending, name="api_admin_pending"),
+    path("api/admin/facilities/", views.api_create_facility, name="api_create_facility"),
     
     # NEW — SSE
     path("api/notify/stream/", views_notify.notify_stream, name="notify_stream"),

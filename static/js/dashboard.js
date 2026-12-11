@@ -21,8 +21,8 @@ async function drawChart() {
           datasets: [{
             label: 'Approved Reservations',
             data: data.data,
-            backgroundColor: 'rgba(13,110,253,0.6)',
-            borderColor: 'rgb(13,110,253)',
+            backgroundColor: 'rgba(45,111,82,0.72)',
+            borderColor: 'rgb(33,82,62)',
             borderWidth: 1,
           }],
         },

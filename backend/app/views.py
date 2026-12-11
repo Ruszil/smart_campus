@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 
 from .models import Facility, Reservation, Equipment, Role
-from .forms import StudentSignUpForm
+from .forms import FacilityForm, StudentSignUpForm
 from .services import create_reservation
 
 
@@ -46,8 +46,16 @@ def register_view(request):
 def dashboard(request):
     role = request.user.role.name
     if role == "admin":
-        return render(request, "admin/dashboard.html")
-    return render(request, "student/dashboard.html")
+        active_facilities = Facility.objects.filter(is_active=True).order_by("name")
+        return render(request, "admin/dashboard.html", {
+            "facility_form": FacilityForm(),
+            "facilities": active_facilities,
+            "facility_count": active_facilities.count(),
+            "pending_count": Reservation.objects.filter(status="pending").count(),
+        })
+    return render(request, "student/dashboard.html", {
+        "facilities": Facility.objects.filter(is_active=True).order_by("name"),
+    })
 
 
 @login_required
@@ -199,3 +207,29 @@ def api_admin_pending(request):
             for r in qs
         ]
     })
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def api_create_facility(request):
+    if request.user.role.name != "admin":
+        return HttpResponseForbidden()
+
+    form = FacilityForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({
+            "errors": {
+                field: [str(error) for error in errors]
+                for field, errors in form.errors.items()
+            }
+        }, status=400)
+
+    facility = form.save()
+    return JsonResponse({
+        "id": facility.id,
+        "name": facility.name,
+        "type": facility.get_facility_type_display(),
+        "capacity": facility.capacity,
+        "location": facility.location,
+    }, status=201)

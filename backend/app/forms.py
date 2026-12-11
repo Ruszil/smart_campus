@@ -1,6 +1,7 @@
+from django import forms
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import User
+from .models import Facility, User
 
 
 class StudentSignUpForm(UserCreationForm):
@@ -14,3 +15,16 @@ class StudentSignUpForm(UserCreationForm):
             field.widget.attrs["class"] = "form-control"
             if name in {"password1", "password2"}:
                 field.widget.attrs["autocomplete"] = "new-password"
+
+
+class FacilityForm(forms.ModelForm):
+    class Meta:
+        model = Facility
+        fields = ("name", "facility_type", "capacity", "location")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = (
+                "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+            )
